@@ -7,6 +7,7 @@
     "README.md",
     "README.ko.md",
     "OVERVIEW.md",
+    "docs/",
     "LICENSE",
     "assets/",
     "index.client.tsx",
