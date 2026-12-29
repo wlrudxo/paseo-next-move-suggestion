@@ -14,7 +14,7 @@ Turn on the light bulb above a chat's composer. After a reply, the plugin asks C
 
 ## Setup
 
-You need Paseo 0.22.4 or later and the [Codex CLI](https://github.com/openai/codex), installed and signed in on the machine that runs the Paseo daemon. If you already use GPT through Codex in Paseo, you are ready. No API key is needed.
+You need Paseo 0.23.0 or later on both the app and daemon and the [Codex CLI](https://github.com/openai/codex), installed and signed in on the machine that runs the Paseo daemon. If you already use GPT through Codex in Paseo, you are ready. No API key is needed.
 
 1. Turn on **Settings → Plugins → Enable plugins**. Plugins run without a sandbox, so install only code you trust.
 2. On the daemon machine, run:
@@ -23,7 +23,7 @@ You need Paseo 0.22.4 or later and the [Codex CLI](https://github.com/openai/cod
    paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
-3. Open a chat and click the light bulb above the composer. Each chat has its own switch.
+3. Approve the plugin in each app you trust. Paseo asks again when the app code changes. Open a chat and click the light bulb above the composer. Each chat has its own switch.
 
 ## Usage limits
 
@@ -58,6 +58,6 @@ Your messages, the final replies, the prompt and the documents you choose go to 
 
 ## Status
 
-In daily use on Windows with Paseo 0.22.4 and Codex CLI 0.180.0. Native mobile, macOS and Linux are not verified yet.
+Tested the Paseo 0.23.0 web and desktop app bundles in headless Chromium on Windows. Native mobile, macOS and Linux are not verified yet.
 
 [Details and development](docs/details.md) · [MIT license](LICENSE)

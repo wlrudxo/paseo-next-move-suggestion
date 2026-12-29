@@ -53,9 +53,13 @@ export function Suggestion({ agentId, layout, theme }: PluginComposerPillItemPro
   }, [text, composer, layout.compact, fill, live, running, state]);
   useLayoutEffect(() => {
     if (!text || !inline) return;
-    const dispose = preview(anchor.current, text, accept, clear);
-    useFallback(!dispose);
-    return dispose;
+    // On tab restore the pill can mount one frame before the editor.
+    let dispose: (() => void) | undefined;
+    const frame = requestAnimationFrame(() => {
+      dispose = preview(anchor.current, text, accept, clear);
+      useFallback(!dispose);
+    });
+    return () => { cancelAnimationFrame(frame); dispose?.(); };
   }, [text, inline, accept, clear]);
 
   const { on, badge, title } = status(state, failed || sub.status === "error", !!running, locale);

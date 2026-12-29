@@ -52,17 +52,4 @@ export type Preferences = z.output<typeof schema>;
 
 export const preferences = defineSettings({
   id: "preferences", scope: "host", version: 2, schema,
-  migrate(values, fromVersion) {
-    if (fromVersion !== 1) return values;
-    const { documents, extra, ...other } = z.object({
-      documents: z.string().default(""), extra: z.string().default(""),
-    }).passthrough().parse(values);
-    const entries = lines(documents);
-    return schema.parse({
-      ...other,
-      documents: entries.filter(s => !s.startsWith("{")).join("\n"),
-      advanced: entries.filter(s => s.startsWith("{")).join("\n"),
-      ...(extra.trim() ? { prompt: defaultPrompt + "\n\n" + extra.trim() } : {}),
-    });
-  },
 });

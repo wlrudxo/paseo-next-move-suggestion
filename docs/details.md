@@ -23,7 +23,7 @@ A `nearest` rule tries the listed relative names in order in the chat's working 
 
 ## Fixed instructions
 
-**Fixed instructions** shows the exact text appended to the prompt. It describes the input, tells the model to treat supplied text as data and specifies the output format. Both parts appear as sent, regardless of interface language. Conversation and document data arrive separately. Only a changed prompt is stored. Editing it starts a fresh thread on the next generation. Existing additional instructions become part of a custom prompt on upgrade.
+**Fixed instructions** shows the exact text appended to the prompt. It describes the input, tells the model to treat supplied text as data and specifies the output format. Both parts appear as sent, regardless of interface language. Conversation and document data arrive separately. Only a changed prompt is stored. Editing it starts a fresh thread on the next generation.
 
 ## Cost and data flow
 
@@ -38,6 +38,10 @@ Paseo stores host settings, including file paths and custom prompts. Under `$PAS
 ## Finding the Codex CLI
 
 The plugin looks for an executable on the daemon's PATH, ignoring relative entries. On Windows it checks for a native executable and the x64 and ARM64 npm package layouts, including the roaming npm directory. It does not execute shell shims. On macOS and Linux it also checks common user, system and Homebrew bin directories.
+
+## Access
+
+On protected hosts, the bulb, suggestions and host settings require `daemon.manage`. Approve the plugin on each device after its app code changes.
 
 ## Development
 

@@ -14,7 +14,7 @@ Codex 앱에서 다음에 보낼 말을 미리 띄워 주는 GPT 기능 [compose
 
 ## 설치
 
-Paseo 0.22.4 이상과 [Codex CLI](https://github.com/openai/codex)가 필요합니다. Codex CLI는 Paseo 데몬이 도는 PC에 설치하고 로그인해 둡니다. Paseo에서 이미 Codex로 GPT를 쓰고 있다면 준비가 끝난 것입니다. API 키는 필요 없습니다.
+Paseo 앱과 데몬 모두 0.23.0 이상이어야 하며 [Codex CLI](https://github.com/openai/codex)가 필요합니다. Codex CLI는 Paseo 데몬이 도는 PC에 설치하고 로그인해 둡니다. Paseo에서 이미 Codex로 GPT를 쓰고 있다면 준비가 끝난 것입니다. API 키는 필요 없습니다.
 
 1. **설정 → 플러그인**에서 플러그인 사용(Enable plugins)을 켭니다. 플러그인은 격리 없이 실행되므로 믿을 수 있는 코드만 설치하세요.
 2. 데몬이 도는 PC에서 실행합니다.
@@ -23,7 +23,7 @@ Paseo 0.22.4 이상과 [Codex CLI](https://github.com/openai/codex)가 필요합
    paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
-3. 대화를 열고 입력창 위의 전구를 누릅니다. 대화마다 따로 켭니다.
+3. 사용하는 기기마다 플러그인을 승인합니다. 앱에서 실행되는 코드가 바뀌면 다시 승인을 요청합니다. 대화를 열고 입력창 위의 전구를 누릅니다. 대화마다 따로 켭니다.
 
 ## 사용량
 
@@ -58,6 +58,6 @@ Paseo 0.22.4 이상과 [Codex CLI](https://github.com/openai/codex)가 필요합
 
 ## 확인한 환경
 
-Windows, Paseo 0.22.4, Codex CLI 0.180.0에서 매일 쓰고 있습니다. 휴대폰 앱, macOS, Linux에서는 아직 확인하지 않았습니다.
+Windows에서 Paseo 0.23.0 웹과 데스크톱 앱의 입력창을 헤드리스 Chromium으로 확인했습니다. 휴대폰 앱, macOS, Linux에서는 아직 확인하지 않았습니다.
 
 [자세한 동작과 개발(영어)](docs/details.md), [MIT 라이선스](LICENSE)

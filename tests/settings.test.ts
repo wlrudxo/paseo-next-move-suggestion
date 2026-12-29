@@ -86,19 +86,13 @@ test("Use absolute PATH entries first on Linux and macOS with Homebrew fallback"
   }
 });
 
-test("Save edits only, show the complete prompt and migrate previous preferences", async () => {
+test("Save edits only, show the complete prompt and preserve version 2 preferences", () => {
   const custom = "Review the remaining constraint. ".repeat(160).trim();
   assert.ok(!("prompt" in schema.parse({ prompt: defaultPrompt, turns: 8 })));
   assert.equal(instructions(schema.parse({}).prompt), defaultPrompt + "\n\n" + fixedInstructions);
   assert.equal(instructions(schema.parse({ prompt: custom }).prompt), custom + "\n\n" + fixedInstructions);
-  assert.equal(schema.parse(await preferences.migrate!({}, 1)).prompt, undefined);
-  const rule = '{"path":"~/design.md","when":[{"title":"Design"}]}';
-  const migrated = schema.parse(await preferences.migrate!({
-    documents: "~/notes.md\n" + rule, extra: "Prefer direct questions.", turns: 7,
-  }, 1));
-  assert.deepEqual(migrated, schema.parse({
-    documents: "~/notes.md", advanced: rule, prompt: defaultPrompt + "\n\nPrefer direct questions.", turns: 7,
-  }));
+  assert.equal(preferences.version, 2);
+  assert.equal(preferences.schema.parse({ prompt: custom }).prompt, custom);
 });
 
 test("Search the folder before parents, use a single match, and stop at a nested Git marker", async () => {
