@@ -232,7 +232,10 @@ export function room(id: string, {
           clearWait();
           if (active) active.log.typed = true;
           emit();
-        } else if (wasTyping && ready()) schedule();
+        } else if (wasTyping && ready()) {
+          emit(); // Show the kept suggestion now. The delayed check only confirms it is current.
+          schedule();
+        }
       } else if (kind === "dismiss") {
         if (active?.log.superseded) return true;
         clearWait();

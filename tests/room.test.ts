@@ -200,6 +200,7 @@ test("Restore after tab changes, clearing input and reload, except after Escape"
   r.action("v", "typing");
   assert.equal(view.text, "");
   r.action("v", "empty");
+  assert.equal(view.text, "다음?"); // Without waiting for the delayed check.
   await wait(20);
   assert.equal(view.text, "다음?");
   remove();
