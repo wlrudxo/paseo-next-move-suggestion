@@ -27,6 +27,8 @@ A `nearest` rule tries the listed relative names in order in the chat's working 
 
 ## Cost and data flow
 
+The `next_move_settings` tool adds a short definition to supported interactive chats even with suggestions off. A read returns host settings, paths, the current and built-in prompts and fixed instructions to the chat model. It excludes document contents, chat history and drafts. Keep an approved app connected for writes. A concurrent settings edit requires a fresh read.
+
 Enabling a chat can process its latest completed reply. Each eligible reply uses one model request, including a request that returns no draft. Your Codex plan or configured provider determines usage limits and charges. After about 1.4 seconds with an empty composer in a visible idle chat, generation can start. Leaving or typing before it starts cancels the wait. Work already running can still consume usage. Turning the bulb off stops active work. A failed or interrupted request may be attempted again.
 
 The plugin sends direct user messages and final assistant replies, the suggestion prompt and fixed instructions, and any selected document names and contents through the local Codex CLI to its model provider. It skips tool events and does not attach images. Messages may themselves contain private data. The CLI uses its own configuration and sign-in. The plugin requests read-only operation, disables tools and configured MCP servers for the session, and rejects tool requests. It makes no separate analytics requests.

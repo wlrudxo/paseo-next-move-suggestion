@@ -14,7 +14,7 @@ Turn on the light bulb above a chat's composer. After a reply, the plugin asks C
 
 ## Setup
 
-You need Paseo 0.23.0 or later on both the app and daemon and the [Codex CLI](https://github.com/openai/codex), installed and signed in on the machine that runs the Paseo daemon. If you already use GPT through Codex in Paseo, you are ready. No API key is needed.
+Use Paseo 0.23.0 or later for both the app and daemon. Install the [Codex CLI](https://github.com/openai/codex) and sign in on the daemon machine. If you already use GPT through Codex in Paseo, you are ready. No API key is needed.
 
 1. Turn on **Settings → Plugins → Enable plugins**. Plugins run without a sandbox, so install only code you trust.
 2. On the daemon machine, run:
@@ -23,13 +23,20 @@ You need Paseo 0.23.0 or later on both the app and daemon and the [Codex CLI](ht
    paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
-3. Approve the plugin in each app you trust. Paseo asks again when the app code changes. Open a chat and click the light bulb above the composer. Each chat has its own switch.
+3. Approve the plugin on each device. Paseo asks again when the plugin’s app code changes. To personalize suggestions, ask “Set up Next Move Suggestion” in a new chat and allow the settings tool if prompted.
+4. Turn on the light bulb above the composer in each chat where you want suggestions.
+
+### For AI agents installing this
+
+After installation, call `next_move_settings` with no arguments in a new chat. Keep an approved Paseo app connected to save.
+Ask which project note to use (name one you find, such as `STATUS.md`) and whether to include a personal note about goals or preferences. Offer to adapt the prompt to the user’s language and tone.
+Explain that selected text goes to the provider with each new suggestion thread and when it changes. Save only confirmed fields with the tool. Remind the user to turn on the bulb per chat.
 
 ## Usage limits
 
 **On the $100/month ChatGPT Pro plan, 100 suggestions use about 0.4% of the weekly Codex limit (as of December 29, 2026).** At 100 suggestions a day, that is about 3% of the weekly limit.
 
-One reply in an enabled chat is one suggestion. This is our own estimate from 232 logged requests, not an official figure. We used GPT-6.3 Astra, mostly at high reasoning effort with reference documents. Expect a larger share on a smaller plan or with longer replies. A cheaper model lowers it the most.
+Eligible chats include a short settings tool definition even with the bulb off. One reply in an enabled chat is one suggestion. This is our own estimate from 232 logged requests, not an official figure. We used GPT-6.3 Astra, mostly at high reasoning effort with reference documents. Expect a larger share on a smaller plan or with longer replies. A cheaper model lowers it the most.
 
 ## Use
 
@@ -53,6 +60,8 @@ Everything works without setup. Suggestions improve most when the model can read
 Find them in **Settings → Plugins → Next Move Suggestion**. By default no files are read. To pick documents by chat title, label or folder, see [advanced document rules](docs/details.md#advanced-document-rules).
 
 ## Privacy
+
+Calling the settings tool shares settings, including file paths and prompts, with the chat model. It does not return document contents or conversation history.
 
 Your messages, the final replies, the prompt and the documents you choose go to the model provider through your Codex CLI. The daemon machine keeps document copies, the last suggestion and usage logs unencrypted in `~/.paseo/plugin-data/next-move-suggestion/`. Removing the plugin does not delete that folder. [More on data flow](docs/details.md#cost-and-data-flow)
 

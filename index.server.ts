@@ -1,3 +1,4 @@
+import { registerSetup } from "./server/setup.ts";
 import { preferences } from "./shared/settings.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { room } from "./server/room.ts";
@@ -28,9 +29,17 @@ export default function contribute(server: PluginServerContext) {
     return unsubscribe;
   });
   server.handle(action, ({ agentId, viewer, kind }) => rooms.get(agentId)?.action(viewer, kind) ?? false);
+  const managers = new Set<string>();
   const hooks = [
-    server.addHook("agent.turn.before", async ({ agent, turnId }) => rooms.get(agent.id)?.begin(turnId)),
+    registerSetup(server, settings, managers),
+    server.addHook("agent.turn.before", async ({ agent, turnId }, { account, origin }) => {
+      if (account.permissions.includes("daemon.manage") && !origin.agentId && !origin.scheduleId)
+        managers.add(agent.id);
+      else managers.delete(agent.id);
+      rooms.get(agent.id)?.begin(turnId);
+    }),
     server.addHook("agent.turn.after", async ({ agent, outcome, turnId }) => {
+      managers.delete(agent.id);
       rooms.get(agent.id)?.finish(turnId, outcome.kind === "completed");
     }),
     server.addHook("agent.archive.after", async ({ agent }) => drop(agent.id, "archive")),

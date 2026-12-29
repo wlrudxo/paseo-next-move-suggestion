@@ -1,5 +1,6 @@
+import { preferences } from "./settings.ts";
 import { id } from "./identity.ts";
-import { defineRpc, defineSubscription } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription, settingsRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const lastRun = z.object({
@@ -19,4 +20,9 @@ export const action = defineRpc({
   name: id + ".action",
   input: identity.extend({ kind: z.enum(["on", "off", "typing", "empty", "dismiss"]) }),
   output: z.boolean(),
+});
+
+export const writeSettings = settingsRpc(preferences.id).write;
+export const saveRequest = defineSubscription({
+  name: id + ".save", input: z.object({}), event: writeSettings.input,
 });
