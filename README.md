@@ -1,6 +1,12 @@
 # GPT Prompt Suggestion
 
-This community plugin for Paseo is independent of OpenAI and has no affiliation with it.
+Inspired by [composer predictions](https://learn.chatgpt.com/docs/features/composer-predictions), the GPT feature in the Codex app that suggests your next message. This plugin brings the same idea to any chat in Paseo, including chats with other models. GPT writes the suggestion through your own Codex sign-in.
+
+![A suggested next message in gray text in the Paseo composer, with a Tab hint and a lit light bulb above it](assets/composer.png)
+
+*Illustration of the desktop composer. Press Tab to use the suggestion, or just type your own message.*
+
+This is an independent community plugin. It is not affiliated with OpenAI and does not use OpenAI's own predictions feature, so suggestions [count toward your usage](#usage-limits).
 
 Turn on the light bulb above a chat's composer. After a reply, the plugin asks Codex for one useful next message in the language and tone of the conversation. By default it looks for an unresolved part of your request. If there is nothing useful to add, the composer stays empty.
 
