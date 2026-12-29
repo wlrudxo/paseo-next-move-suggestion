@@ -1,0 +1,19 @@
+{
+  "id": "gpt-prompt-suggestion",
+  "name": "GPT Prompt Suggestion",
+  "description": "Suggests one editable follow-up after a reply in chats you choose.",
+  "translations": {
+    "ko": {
+      "description": "선택한 대화에서 답변이 끝나면 다음에 보낼 메시지 하나를 제안해요.",
+      "media": [
+        "assets/settings.ko.png"
+      ]
+    }
+  },
+  "requirements": {
+    "paseo": ">=0.22.4"
+  },
+  "media": [
+    "assets/settings.png"
+  ]
+}

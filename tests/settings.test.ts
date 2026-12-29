@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { mkdtemp, writeFile, link, mkdir } from "node:fs/promises";
+import { paths, readSources, updates } from "../server/sources.ts";
+import { findCodex } from "../server/executable.ts";
+import { preferences, schema } from "../shared/settings.ts";
+import { name, id } from "../shared/identity.ts";
+import { readFileSync } from "node:fs";
+
+test("Package, manifest and runtime use one identity", () => {
+  const manifest = JSON.parse(readFileSync("paseo-plugin.json", "utf8"));
+  assert.equal(manifest.id, id);
+  assert.equal(manifest.name, name);
+  assert.equal(JSON.parse(readFileSync("package.json", "utf8")).name, "paseo-" + id);
+});
+
+test("Default settings read no documents and reject invalid options", async () => {
+  const defaults = preferences.schema.parse({});
+  assert.equal(defaults.turns, 20);
+  assert.equal(defaults.model, "");
+  assert.deepEqual(await readSources(paths({ cwd: process.cwd() }, defaults.documents), async () => {
+    throw Error("unexpected read");
+  }), {});
+  for (const option of [{ turns: 0 }, { turns: 1.2 }, { turns: 101 }, { effort: "other" },
+    { model: 'foo" --flag' }, { extra: "x".repeat(4001) }]) assert.equal(schema.safeParse(option).success, false);
+  for (const documents of ["notes.md", "~/.env", "//remote/notes.md", "~/../notes.md", "{",
+    '{"nearest":["../outside.md"],"roots":["~/projects"]}', '{"path":"~/a.md","if":{}}'])
+    assert.equal(schema.safeParse({ documents }).success, false);
+});
+
+test("Select named files by labels or title, search only below explicit roots and track deletions", async () => {
+  const root = join(homedir(), "projects");
+  const cwd = join(root, "blue", "src");
+  const selection = ["~/notes.md",
+    JSON.stringify({ path: "~/plan.md", when: [{ labels: { kind: "design" } }, { title: "Design", labels: { kind: null } }] }),
+    JSON.stringify({ nearest: ["scope.md", "docs/scope.md"], roots: [root], when: [
+      { labels: { kind: "build" } }, { labels: { kind: null }, exceptTitle: "Design", under: [root] },
+    ] }),
+  ].join("\n");
+  const read = async (file: string) => file.endsWith("scope.md") && file !== join(root, "blue", "docs", "scope.md") ? undefined : "v1";
+  const design = await readSources(paths({ cwd, title: "Design" }, selection), read);
+  assert.deepEqual(design, { "notes.md": "v1", "plan.md": "v1" });
+  assert.deepEqual(await readSources(paths({ cwd, labels: { kind: "design" } }, selection), read), design);
+  const build = await readSources(paths({ cwd }, selection), read);
+  assert.deepEqual(updates(design, build), { "scope.md": "v1", "plan.md": null });
+  assert.deepEqual(updates(build, design), { "scope.md": null, "plan.md": "v1" });
+  for (const dir of [root, root + "-other"]) assert.equal(paths({ cwd: dir, labels: { kind: "build" } }, selection).length, 1);
+  const duplicates = paths({ cwd }, "~/notes.md\n~/example/notes.md");
+  assert.deepEqual(duplicates.map(d => d.name), ["notes.md", "notes.md (2)"]);
+});
+
+test("Read only regular, single-link notes without recognized secrets", async () => {
+  await mkdir(".local", { recursive: true });
+  const cwd = await mkdtemp(resolve(".local", "notes-"));
+  const files = ["plain", "duplicate", "alias", "filtered", "binary", "large"].map(n => join(cwd, n + ".md"));
+  await writeFile(files[0], "local text");
+  await writeFile(files[1], "linked");
+  await link(files[1], files[2]);
+  await writeFile(files[3], ["password", "example"].join("="));
+  await writeFile(files[4], "\0");
+  await writeFile(files[5], "a".repeat(262145));
+  assert.deepEqual(await readSources(paths({ cwd }, files.join("\n"))), { "plain.md": "local text" });
+});
+
+test("Resolve native Windows binaries, including npm layouts, without a shell", () => {
+  const host = { platform: "win32", arch: "x64", home: "X:/home", path: ".;X:/bin", appData: "X:/data" };
+  const direct = "X:\\bin\\codex.exe";
+  assert.equal(findCodex(host, f => f === direct), direct);
+  for (const arch of ["x64", "arm64"]) {
+    const file = findCodex({ ...host, arch }, f => f.startsWith("X:\\data\\npm\\") && f.endsWith("\\bin\\codex.exe"));
+    assert.ok(file.includes("codex-win32-" + arch));
+    assert.ok(file.includes(arch === "x64" ? "x86_64" : "aarch64"));
+  }
+  assert.throws(() => findCodex(host, f => f.endsWith(".cmd")));
+});
+
+test("Use absolute PATH entries first on Linux and macOS with Homebrew fallback", () => {
+  for (const platform of ["linux", "darwin"]) {
+    const host = { platform, arch: "arm64", home: "/home/example", path: ".::relative:/custom/bin" };
+    assert.equal(findCodex(host, () => true), "/custom/bin/codex");
+    assert.equal(findCodex(host, f => f === "/opt/homebrew/bin/codex"), "/opt/homebrew/bin/codex");
+    assert.throws(() => findCodex(host, () => false));
+  }
+});

@@ -1,0 +1,69 @@
+# GPT Prompt Suggestion
+
+This community plugin for Paseo is independent of OpenAI and has no affiliation with it.
+
+Turn on the light bulb above a chat's composer. After a reply, the plugin asks Codex for one useful next message in the language and tone of the conversation. It looks for an unresolved part of your request. If there is nothing useful to add, the composer stays empty.
+
+For example, if you asked for a fare including the bicycle fee and got only the base fare, the draft might ask “How much is the trip with my bicycle?”
+
+## Setup
+
+Use Paseo 0.22.4 or later on both the daemon and the client. Install and sign in to the [Codex CLI](https://github.com/openai/codex) on the **daemon host**. Make sure the account can use your chosen model. The plugin starts a local `codex app-server` process and uses its configured provider. It does not ask for an API key.
+
+From the root of a trusted checkout on that host, run `paseo plugin install .`. Keep the checkout in place. Paseo supplies the runtime libraries. No npm install, build step or install hook is required.
+
+The plugin looks for an executable on the daemon's PATH, ignoring relative entries. On Windows it checks for a native executable and the x64 and ARM64 npm package layouts, including the roaming npm directory. It does not execute shell shims. On macOS and Linux it also checks common user, system and Homebrew bin directories.
+
+## Using a draft
+
+- Each chat starts off. The lit bulb means suggestions are on. An arc indicates work in progress, a check means a draft was generated, a dash means no suggestion and an exclamation mark indicates an error.
+- On desktop and web, focus the empty composer and press **Tab** to insert the preview or **Esc** to dismiss it. Inline previews depend on Paseo's textarea layout. When the plugin cannot locate a single field, it offers a clickable draft instead.
+- On a compact screen, tap the suggestion or type a single space in the empty composer. The preview shows up to three lines. You can review and edit the full draft before sending. The plugin never sends it.
+- Typing hides the suggestion. Clearing the composer, returning to a tab, switching the bulb off and on, or reloading the plugin restores the same completed suggestion. Inserting or dismissing it clears it for that reply.
+
+## Settings
+
+Open **Settings → Plugins → GPT Prompt Suggestion**. Save changes to use them for the next generation. All authorized clients of the host share these settings. The controls follow Paseo's language, with English as the default and Korean available.
+
+![Settings form rendered with synthetic values](assets/settings.png)
+
+| Setting | Behavior |
+| --- | --- |
+| Codex model | Leave empty for the CLI default or enter a model ID available to your account. |
+| Recent turns | Start a thread with 1 to 100 recent turns. The default is 20. The thread can grow beyond this window. |
+| Reasoning effort | Low, medium, high (default) or extra high. Choose a level supported by the model. |
+| Reference documents | Optional. One absolute host path per line. `~/` refers to the daemon user's home. |
+| Additional instructions | Optional preferences for drafting, up to 4,000 characters. |
+
+No reference files are read by default. Choose only trusted UTF-8 text files that you can share with the provider. Supported extensions are `.md`, `.markdown`, `.txt`, `.org` and `.rst`. Use up to 32 entries. Missing, empty, linked or oversized files (over 256 KiB each) are skipped. Keep your selection small enough for the model's context window. A basic credential filter can miss secrets in both conversations and files.
+
+### Optional document rules
+
+For different notes in different chats, a line can instead contain one JSON object. These examples are independent.
+
+```jsonl
+{"path":"~/notes/style.md","when":[{"title":"Writing"},{"labels":{"topic":"editing"}}]}
+{"nearest":["brief.md","docs/brief.md"],"roots":["~/projects"]}
+```
+
+Any matching entry in `when` selects the rule. Conditions within an entry all have to match. Use an exact `title`, an `exceptTitle`, exact `labels` (null for absent), or `under` with a list of folders. Folder matches are strict descendants. Without `when`, a rule applies to every enabled chat.
+
+A `nearest` rule tries the listed relative names in order in the chat's working directory, then each parent below the closest matching root. It stops at the first usable file and excludes the root itself. Choose roots you trust. New matching files there may be sent without another prompt. For Windows JSON paths, use forward slashes or escape backslashes.
+
+## Cost and data flow
+
+Enabling a chat can process its latest completed reply. Each eligible reply uses one model request, including a request that returns no draft. Your Codex plan or configured provider determines usage limits and charges. After about 1.4 seconds with an empty composer in a visible idle chat, generation can start. Leaving or typing before it starts cancels the wait. Work already running can still consume usage. Turning the bulb off stops active work. A failed or interrupted request may be attempted again.
+
+The plugin sends direct user messages and final assistant replies, additional instructions, and any selected document names and contents through the local Codex CLI to its model provider. It skips tool events and does not attach images. Messages may themselves contain private data. The CLI uses its own configuration and sign-in. The plugin requests read-only operation, disables tools and configured MCP servers for the session, and rejects tool requests. It makes no separate analytics requests.
+
+Each chat uses its own Codex thread. Later requests append new turns and document edits. A removed document is marked as removed. New files, large rewrites and expensive line comparisons use full text. The thread starts over after a failed or interrupted request, lost timeline position, changed settings or document scope, or when it reaches 80 calls or 96,000 reported tokens. Provider caching varies.
+
+Paseo stores host settings, including file paths and extra instructions. Under `$PASEO_HOME/plugin-data/gpt-prompt-suggestion/` (default `~/.paseo/plugin-data/gpt-prompt-suggestion/`), the plugin stores unencrypted per-chat state. This includes the switch, thread ID, timeline cursor, counters, latest document copies, last result and draft until cleared. Local rotating usage logs record a shortened chat ID hash, timing, outcomes, interaction flags and token counts. They omit message and draft text. Switching off or removing the plugin does not wipe these files. To clear them, stop the plugin and remove its data directory. Codex session history and provider retention are separate. Removing a document from settings does not erase earlier copies or history.
+
+## Compatibility and development
+
+Tested with Windows, Node 24, the Paseo 0.22.4 SDK and Codex CLI 0.180.0. The settings screenshots show the React Native Web form with simulated host data. Browser checks used an isolated composer fixture. Live Paseo installation, native mobile behavior, macOS and Linux execution remain unverified. CLI flags and the desktop composer layout can change between releases.
+
+For local checks with Node 24, run `npm ci --ignore-scripts`, `npm run typecheck` and `npm test`. Tests use synthetic data and do not call a model. To rename the plugin before distribution, run `npm run rename -- new-id "New name"`. This updates the manifest, runtime identity, package files and documentation. The checkout folder and any existing settings or state are separate.
+
+[MIT license](LICENSE)
