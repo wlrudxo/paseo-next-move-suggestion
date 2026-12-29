@@ -492,3 +492,26 @@ test("Invalid settings stop generation and identify the field on the bulb", asyn
   assert.match(status(h.view(), false).title, /settings.json · turns/);
   h.r.stop();
 });
+
+test("Read again when the host is still recording the finished turn", async () => {
+  let reads = 0, calls = 0;
+  const api = { agents: { ref: () => ({
+    refresh: async () => ({ agent: { status: ++reads === 2 ? "running" : "idle", pendingPermissions: [] } }),
+    timeline: { refetch: async () => ({ entries: reads > 2 ? [...pair("A"), ...pair("B")] : pair("A") }) },
+  }) } } as unknown as PaseoApi;
+  const r = room("test", { state: { enabled: true, thread: "", cursor: "", version: "", tokens: 0, count: 0 },
+    persist: () => {}, delay: 5, sources: async () => ({}), runner: { close() {}, run: async () => {
+      calls++;
+      return { thread: "warm", text: "다음?", stats: { input: 1, cached: 0, output: 1, reasoning: 0, ms: 1 } };
+    } } });
+  r.subscribe("v", { api, typing: false, push: () => {} });
+  await wait(20);
+  assert.equal(calls, 1);
+  r.begin("B");
+  r.finish("B", true);
+  await wait(50);
+  assert.equal(calls, 1);
+  await wait(250);
+  assert.equal(calls, 2);
+  r.stop();
+});

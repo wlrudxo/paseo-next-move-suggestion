@@ -4,6 +4,7 @@ import { schema, type Preferences } from "../shared/settings.ts";
 import { config } from "./config.ts";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { lastRun, type LastRun, type ViewState } from "../shared/protocol.ts";
 import { context, recent, type History, type PaseoApi } from "./context.ts";
 import { home, session } from "./model.ts";
@@ -103,7 +104,13 @@ export function room(id: string, {
     const reset = state.version && state.version !== version ? "version" :
       state.count >= config.resetCalls ? "calls" : state.tokens >= config.resetTokens ? "tokens" : undefined;
     let old = reset ? blank() : state;
-    const page = await recent(api, id, settings.turns, old.thread ? old.cursor : "", signal);
+    const read = () => recent(api, id, settings.turns, old.thread ? old.cursor : "", signal);
+    let page = await read();
+    // Right after a reply, the host may still be recording the turn.
+    for (let i = 0; turn && i < 5 && !signal.aborted && page?.rows.at(-1)?.turn !== turn; i++) {
+      await sleep(config.settleMs);
+      page = await read();
+    }
     const last = page?.rows.at(-1);
     if (!page || !last || signal.aborted || !ready() || (turn && turn !== last.turn)) return;
     if (state.done?.key === last.key) {
@@ -192,7 +199,8 @@ export function room(id: string, {
     if (active && !active.log.superseded && (!turn || turn === active.turn)) return;
     if (turn) invalidate();
     else clearWait();
-    if (ready()) timer = setTimeout(() => start(turn), delay);
+    // A finished reply needs no pause. Opening or clearing a chat waits, so quick switching costs nothing.
+    if (ready()) timer = setTimeout(() => start(turn), turn ? Math.min(delay, config.settleMs) : delay);
   }
   return {
     schedule,
