@@ -444,7 +444,7 @@ test("Apply saved settings on the next answer without replaying or resuming old 
   await wait(20);
   h.calls[0].finish("Draft");
   await wait(15);
-  prefs = schema.parse({ turns: 1, extra: "Use plain words." });
+  prefs = schema.parse({ turns: 1, prompt: "Use plain words." });
   h.r.settingsChanged();
   h.complete("B");
   await wait(20);
@@ -453,5 +453,30 @@ test("Apply saved settings on the next answer without replaying or resuming old 
   h.calls[1].finish("");
   await wait(10);
   assert.equal(h.logs[1].mode, "version");
+  h.r.stop();
+});
+
+test("Changing only the prompt starts a new thread on the next reply", async () => {
+  const { schema } = await import("../shared/settings.ts");
+  let prefs = schema.parse({});
+  const h = controlled(undefined, undefined, async () => prefs);
+  h.open();
+  await wait(20);
+  h.calls[0].finish("Draft");
+  await wait(10);
+  prefs = schema.parse({ prompt: "Ask for one missing number." });
+  h.r.settingsChanged();
+  h.complete("B");
+  await wait(20);
+  assert.equal(h.calls[1].thread, "");
+  assert.equal(JSON.parse(h.calls[1].input).dialogue.length, 2);
+  h.calls[1].finish("Which number?");
+  await wait(10);
+  assert.equal(h.logs[1].mode, "version");
+  h.complete("C");
+  await wait(20);
+  assert.equal(h.calls[2].thread, "warm");
+  h.calls[2].finish("");
+  await wait(10);
   h.r.stop();
 });

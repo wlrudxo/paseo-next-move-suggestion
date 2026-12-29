@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createSession } from "./codex.ts";
 import { id } from "../shared/identity.ts";
 import type { Preferences } from "../shared/settings.ts";
-import { instructions } from "./prompt.ts";
+import { instructions } from "../shared/prompt.ts";
 
 export const home = join(process.env.PASEO_HOME || join(homedir(), ".paseo"), "plugin-data", id);
 
@@ -16,9 +16,9 @@ export function parse(raw: string): string {
   return line.trim();
 }
 
-export function session({ model, effort, extra }: Preferences, directory = home) {
+export function session({ model, effort, prompt }: Preferences, directory = home) {
   return createSession({
     name: "paseo_" + id.replaceAll("-", "_"), home: directory,
-    model, effort, instructions: instructions(extra), parse,
+    model, effort, instructions: instructions(prompt), parse,
   });
 }

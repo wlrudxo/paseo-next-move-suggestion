@@ -1,4 +1,4 @@
-import { hash, paths, readSources } from "./sources.ts";
+import { hash, selectDocuments, readSources } from "./sources.ts";
 import { schema, type Preferences } from "../shared/settings.ts";
 import { config } from "./config.ts";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { lastRun, type LastRun, type ViewState } from "../shared/protocol.ts";
 import { context, recent, type History } from "./context.ts";
 import { home, session } from "./model.ts";
 import { usage, type Usage } from "./usage.ts";
-import { instructions } from "./prompt.ts";
+import { instructions } from "../shared/prompt.ts";
 
 const file = (id: string) => join(home, hash(id) + ".json");
 const blank = (): History => ({ thread: "", cursor: "", count: 0, tokens: 0 });
@@ -97,7 +97,7 @@ export function room(id: string, {
     const { signal } = controller;
     const settings = await preferences();
     if (signal.aborted) return;
-    const version = hash(instructions(settings.extra) + JSON.stringify(settings));
+    const version = hash(instructions(settings.prompt) + JSON.stringify(settings));
     const reset = state.version && state.version !== version ? "version" :
       state.count >= config.resetCalls ? "calls" : state.tokens >= config.resetTokens ? "tokens" : undefined;
     let old = reset ? blank() : state;
@@ -109,7 +109,8 @@ export function room(id: string, {
       current = state.done.hidden ? undefined : state.last?.result;
       return;
     }
-    const plan = paths(page.snapshot, settings.documents);
+    const plan = await selectDocuments(page.snapshot, settings);
+    if (signal.aborted || !ready()) return;
     const scope = hash(JSON.stringify(plan));
     if (old.thread && state.scope !== scope) old = blank();
     const documents = await sources(plan);

@@ -3,9 +3,10 @@ import { test } from "node:test";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { mkdtemp, writeFile, link, mkdir } from "node:fs/promises";
-import { paths, readSources, updates } from "../server/sources.ts";
+import { paths, readSources, updates, selectDocuments, workspaceFiles } from "../server/sources.ts";
 import { findCodex } from "../server/executable.ts";
 import { preferences, schema } from "../shared/settings.ts";
+import { defaultPrompt, fixedInstructions, instructions } from "../shared/prompt.ts";
 import { name, id } from "../shared/identity.ts";
 import { readFileSync } from "node:fs";
 
@@ -24,7 +25,7 @@ test("Default settings read no documents and reject invalid options", async () =
     throw Error("unexpected read");
   }), {});
   for (const option of [{ turns: 0 }, { turns: 1.2 }, { turns: 101 }, { effort: "other" },
-    { model: 'foo" --flag' }, { extra: "x".repeat(4001) }]) assert.equal(schema.safeParse(option).success, false);
+    { model: 'foo" --flag' }, { prompt: "x".repeat(16001) }, { prompt: "  " }]) assert.equal(schema.safeParse(option).success, false);
   for (const documents of ["notes.md", "~/.env", "//remote/notes.md", "~/../notes.md", "{",
     '{"nearest":["../outside.md"],"roots":["~/projects"]}', '{"path":"~/a.md","if":{}}'])
     assert.equal(schema.safeParse({ documents }).success, false);
@@ -48,7 +49,7 @@ test("Select named files by labels or title, search only below explicit roots an
   assert.deepEqual(updates(build, design), { "scope.md": null, "plan.md": "v1" });
   for (const dir of [root, root + "-other"]) assert.equal(paths({ cwd: dir, labels: { kind: "build" } }, selection).length, 1);
   const duplicates = paths({ cwd }, "~/notes.md\n~/example/notes.md");
-  assert.deepEqual(duplicates.map(d => d.name), ["notes.md", "notes.md (2)"]);
+  assert.deepEqual(Object.keys(await readSources(duplicates, read)), ["notes.md", "notes.md (2)"]);
 });
 
 test("Read only regular, single-link notes without recognized secrets", async () => {
@@ -83,4 +84,45 @@ test("Use absolute PATH entries first on Linux and macOS with Homebrew fallback"
     assert.equal(findCodex(host, f => f === "/opt/homebrew/bin/codex"), "/opt/homebrew/bin/codex");
     assert.throws(() => findCodex(host, () => false));
   }
+});
+
+test("Save edits only, show the complete prompt and migrate previous preferences", async () => {
+  const custom = "Review the remaining constraint. ".repeat(160).trim();
+  assert.ok(!("prompt" in schema.parse({ prompt: defaultPrompt, turns: 8 })));
+  assert.equal(instructions(schema.parse({}).prompt), defaultPrompt + "\n\n" + fixedInstructions);
+  assert.equal(instructions(schema.parse({ prompt: custom }).prompt), custom + "\n\n" + fixedInstructions);
+  assert.equal(schema.parse(await preferences.migrate!({}, 1)).prompt, undefined);
+  const rule = '{"path":"~/design.md","when":[{"title":"Design"}]}';
+  const migrated = schema.parse(await preferences.migrate!({
+    documents: "~/notes.md\n" + rule, extra: "Prefer direct questions.", turns: 7,
+  }, 1));
+  assert.deepEqual(migrated, schema.parse({
+    documents: "~/notes.md", advanced: rule, prompt: defaultPrompt + "\n\nPrefer direct questions.", turns: 7,
+  }));
+});
+
+test("Search the folder before parents, use a single match, and stop at a nested Git marker", async () => {
+  await mkdir(".local", { recursive: true });
+  const base = await mkdtemp(resolve(".local", "tree-"));
+  const root = join(base, "project");
+  const cwd = join(root, "src");
+  await mkdir(join(cwd, "docs"), { recursive: true });
+  await writeFile(join(root, ".git"), "gitdir: ignored");
+  const files = ["brief.md", "docs/brief.md"];
+  const prefs = schema.parse({ workspace: files.join("\n") });
+  const plan = await selectDocuments({ cwd }, prefs);
+  assert.deepEqual(plan[0].files, [cwd, root].flatMap(dir => files.map(f => join(dir, f))));
+  await writeFile(join(base, "brief.md"), "out of scope");
+  assert.deepEqual(await readSources(plan), {});
+  await writeFile(join(root, "brief.md"), "root");
+  assert.deepEqual(await readSources(plan), { "brief.md": "root" });
+  await writeFile(join(cwd, "docs/brief.md"), "closer");
+  assert.deepEqual(await readSources(plan), { "brief.md": "closer" });
+  await writeFile(join(cwd, "brief.md"), "first");
+  assert.deepEqual(await readSources(plan), { "brief.md": "first" });
+  const missing = () => Promise.reject(Object.assign(new Error(), { code: "ENOENT" }));
+  assert.deepEqual(await workspaceFiles(cwd, files, missing), files.map(f => join(cwd, f)));
+  for (const workspace of ["../private.md", "docs\\..\\private.md", "/notes.md", "~/notes.md", "docs//notes.md", "a:note.md", "file.exe"])
+    assert.equal(schema.safeParse({ workspace }).success, false);
+  assert.equal(schema.safeParse({ advanced: '{"path":"~/a.md","if":{}}' }).success, false);
 });

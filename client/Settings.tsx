@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable } from "react-native";
 import { type PluginSurfaceProps, type SettingsState, useSettings, useTranslation } from "@getpaseo/plugin/client";
 import { efforts, preferences, schema } from "../shared/settings";
+import { defaultPrompt, fixedInstructions } from "../shared/prompt";
 import { messages } from "./messages";
 
 type Store = SettingsState<typeof schema>;
@@ -28,7 +29,9 @@ export function Settings({ theme, layout }: PluginSurfaceProps) {
 
 function Form({ theme, layout, store }: Surface & { store: Store & { status: "ready" } }) {
   const { t } = useTranslation(messages);
-  const initial = { ...store.values, turns: String(store.values.turns) };
+  const [showFixed, setShowFixed] = useState(false);
+  const [advanced, setAdvanced] = useState(!!store.values.advanced);
+  const initial = { ...store.values, prompt: store.values.prompt ?? defaultPrompt, turns: String(store.values.turns) };
   const [pending, setPending] = useState<{ draft: typeof initial; revision: string }>();
   const { draft, revision } = pending ?? { draft: initial, revision: store.revision };
   const [saved, setSaved] = useState(false);
@@ -48,23 +51,55 @@ function Form({ theme, layout, store }: Surface & { store: Store & { status: "re
   const hint = { color: colors.foregroundMuted, fontSize: theme.fontSize?.sm ?? 13, lineHeight: base + 5 };
   const box = { borderWidth: 1, borderRadius: 8, borderColor: colors.border,
     backgroundColor: colors.surface1, paddingVertical: 10, paddingHorizontal: 12 };
-  function field(key: "turns" | "model" | "documents" | "extra", placeholder?: string) {
-    const multiline = key === "documents" || key === "extra";
-    return <View style={{ gap: 7, flexGrow: 1, flexBasis: layout.compact ? "auto" : undefined }}>
-      <Text style={label}>{t(key)}</Text>
-      {key === "documents" && <Text style={hint}>{t("hint")}</Text>}
+  function toggle(title: string, open: boolean, set: (value: boolean) => void) {
+    return <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+      onPress={() => set(!open)} style={{ alignSelf: "flex-start", paddingVertical: 5 }}>
+      <Text style={{ ...label, fontSize: base - 1 }}>{open ? "− " : "+ "}{title}</Text>
+    </Pressable>;
+  }
+  function field(key: "prompt" | "documents" | "workspace" | "model" | "turns" | "advanced",
+                 description?: string, placeholder?: string) {
+    const multiline = key !== "turns" && key !== "model";
+    const isPrompt = key === "prompt";
+    const invalid = !parsed.success && parsed.error.issues.some(issue => issue.path[0] === key);
+    return <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+        <Text style={label}>{key === "advanced" ? t("rules") : t(key)}</Text>
+        {isPrompt && <Pressable accessibilityRole="button"
+          disabled={store.saving || draft.prompt === defaultPrompt} onPress={() => edit({ prompt: defaultPrompt })}
+          style={{ paddingVertical: 4 }}>
+          <Text style={{ ...hint, color: draft.prompt === defaultPrompt ? colors.foregroundMuted : colors.accent }}>
+            {t("restore")}
+          </Text>
+        </Pressable>}
+      </View>
+      {description && <Text style={hint}>{description}</Text>}
       <TextInput accessibilityLabel={t(key)} value={draft[key]} editable={!store.saving}
         autoCapitalize="none" autoCorrect={false} keyboardType={key === "turns" ? "number-pad" : "default"}
         multiline={multiline} placeholder={placeholder} placeholderTextColor={colors.foregroundMuted}
         onChangeText={value => edit({ [key]: value })}
-        style={{ ...box, color: colors.foreground, fontSize: base, minHeight: multiline ? 74 : 40,
+        style={{ ...box, color: colors.foreground, fontSize: base, lineHeight: base + 5,
+          borderColor: invalid ? colors.statusDanger : colors.border,
+          height: isPrompt ? (layout.compact ? 10 : 12) * (base + 5) + 24 :
+            key === "advanced" ? 150 : multiline ? 68 : 44,
           textAlignVertical: multiline ? "top" : "center" }} />
     </View>;
   }
-  return <View style={{ gap: layout.compact ? 16 : 21, backgroundColor: colors.surface0 }}>
-    <Text style={{ color: colors.foreground, fontSize: base, lineHeight: base + 6 }}>{t("intro")}</Text>
+  return <View style={{ gap: layout.compact ? 16 : 20, backgroundColor: colors.surface0 }}>
+    <View style={{ gap: 4 }}>
+      {field("prompt")}
+      {toggle(t("fixed"), showFixed, setShowFixed)}
+      {showFixed && <View style={{ gap: 6 }}>
+        <Text style={hint}>{t("fixedHint")}</Text>
+        <Text selectable style={{ ...box, color: colors.foreground, fontSize: base, lineHeight: base + 5 }}>
+          {fixedInstructions}
+        </Text>
+      </View>}
+    </View>
+    {field("documents", t("hint"))}
+    {field("workspace", t("workspaceHint"), "brief.md\ndocs/brief.md")}
     <View style={{ flexDirection: layout.compact ? "column" : "row", gap: 14 }}>
-      {field("model", t("modelHint"))}
+      {field("model", undefined, t("modelHint"))}
       {field("turns")}
     </View>
     <View style={{ gap: 8 }}>
@@ -80,11 +115,13 @@ function Form({ theme, layout, store }: Surface & { store: Store & { status: "re
         })}
       </View>
     </View>
-    {field("documents")}
-    {field("extra", t("extraHint"))}
+    <View style={{ gap: 8 }}>
+      {toggle(t("advanced"), advanced, setAdvanced)}
+      {advanced && field("advanced", t("advancedHint"))}
+    </View>
     <Text style={hint}>{t("privacy")}</Text>
     {(!parsed.success || conflict || store.saveError) &&
-      <Text accessibilityRole="alert" style={label}>{t(parsed.success ? "conflict" : "invalid")}</Text>}
+      <Text accessibilityRole="alert" style={label}>{parsed.success ? t("conflict") : t("invalid")}</Text>}
     <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
       <Pressable accessibilityRole="button" disabled={!parsed.success || conflict || store.saving}
         onPress={() => void save()} style={{ ...box, paddingHorizontal: 26, backgroundColor: colors.foreground,

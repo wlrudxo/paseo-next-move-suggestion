@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { open, realpath, lstat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { rules } from "../shared/settings.ts";
+import { lines, rules, type Preferences } from "../shared/settings.ts";
 
 export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 type Agent = { title?: string | null; labels?: Record<string, string> | null; cwd: string };
@@ -13,6 +13,36 @@ function expand(value: string) {
   if (!isAbsolute(file) || (process.platform === "win32" && !/^[A-Z]:[\\/]/i.test(file)))
     throw Error("Expected a local path on this host");
   return resolve(file);
+}
+
+// Probe Git markers only. Do not run a shell or follow a worktree pointer.
+export async function workspaceFiles(cwd: string, names: string[], inspect: (path: string) => Promise<Pick<import("node:fs").Stats, "isDirectory" | "isFile">> = lstat) {
+  if (!names.length || !cwd || !isAbsolute(cwd)) return [];
+  if (process.platform === "win32" && !/^[A-Za-z]:[\\/]/.test(cwd)) return [];
+  const directories = [resolve(cwd)];
+  while (true) {
+    const dir = directories.at(-1)!;
+    try {
+      const marker = await inspect(join(dir, ".git"));
+      if (marker.isDirectory() || marker.isFile()) {
+        return directories.flatMap(folder => names.map(name => join(folder, ...name.split(/[\\/]/))));
+      }
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") break;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    directories.push(parent);
+  }
+  return names.map(name => join(cwd, ...name.split(/[\\/]/)));
+}
+
+export async function selectDocuments(agent: Agent, settings: Preferences) {
+  const plan = paths(agent, settings.documents);
+  const files = await workspaceFiles(agent.cwd, lines(settings.workspace));
+  if (files.length) plan.push({ name: basename(files[0]), files });
+  return plan.concat(paths(agent, settings.advanced));
 }
 
 export function paths(agent: Agent, selection: string) {
@@ -39,10 +69,7 @@ export function paths(agent: Agent, selection: string) {
         if (dirname(dir) === dir) break;
       }
     }
-    const key = basename(files[0]);
-    let name = key;
-    for (let n = 2; plan.some(p => p.name === name); n++) name = key + " (" + n + ")";
-    plan.push({ name, files });
+    plan.push({ name: basename(files[0]), files });
   }
   return plan;
 }
@@ -64,10 +91,13 @@ async function document(file: string) {
 }
 export async function readSources(plan: ReturnType<typeof paths>, read = document) {
   const documents: Documents = {};
-  for (const { name, files } of plan) {
+  for (const { files } of plan) {
     for (const file of files) {
       const text = await read(file);
       if (!text) continue;
+      const key = basename(file);
+      let name = key;
+      for (let n = 2; Object.hasOwn(documents, name); n++) name = key + " (" + n + ")";
       documents[name] = text;
       break;
     }
