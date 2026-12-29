@@ -1,7 +1,10 @@
 import { config } from "./config.ts";
 import { updates, type Documents } from "./sources.ts";
-import type { PaseoApi } from "@getpaseo/client";
+import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import { collect, type Scene } from "./dialogue.ts";
+
+// Paseo installs from Git without node_modules, so take the client type from the SDK it supplies.
+export type PaseoApi = PluginHandlerContext["paseo"];
 
 export type History = { thread: string; cursor: string; tokens: number; count: number; documents?: Documents };
 export function context(rows: Scene[], history: History, n: number, documents: Documents = {}) {

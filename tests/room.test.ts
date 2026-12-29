@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "../server/context.ts";
 import { collect } from "../server/dialogue.ts";
 import { context } from "../server/context.ts";
 import { parse } from "../server/model.ts";
