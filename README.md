@@ -1,5 +1,7 @@
 # GPT Prompt Suggestion
 
+English | [한국어](README.ko.md)
+
 Inspired by [composer predictions](https://learn.chatgpt.com/docs/features/composer-predictions), the GPT feature in the Codex app that suggests your next message. This plugin brings the same idea to any chat in Paseo, including chats with other models. GPT writes the suggestion through your own Codex sign-in.
 
 ![A suggested next message in gray text in the Paseo composer, with a Tab hint and a lit light bulb above it](assets/composer.png)

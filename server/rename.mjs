@@ -9,7 +9,7 @@ const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) 
 const manifest = JSON.parse(read("paseo-plugin.json"));
 const pkg = JSON.parse(read("package.json"));
 const lock = JSON.parse(read("package-lock.json"));
-for (const path of ["README.md", "OVERVIEW.md"]) {
+for (const path of ["README.md", "README.ko.md", "OVERVIEW.md"]) {
   if (!existsSync(path)) continue;
   const updated = read(path).replaceAll(manifest.name, name).replaceAll(manifest.id, id);
   writeFileSync(path, updated);
