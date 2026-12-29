@@ -6,7 +6,7 @@ Inspired by [composer predictions](https://learn.chatgpt.com/docs/features/compo
 
 ![A suggested next message in gray text in the Paseo composer, with a Tab hint and a lit light bulb above it](assets/composer.png)
 
-*Illustration of the desktop composer. Press Tab to use the suggestion, or just type your own message.*
+*Paseo 0.23.0 showing a sample conversation. Press Tab to use the suggestion, or just type your own message.*
 
 This is an independent community plugin. It is not affiliated with OpenAI and does not use OpenAI's own predictions feature, so suggestions [count toward your usage](#usage-limits).
 

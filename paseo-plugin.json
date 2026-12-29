@@ -6,6 +6,7 @@
     "ko": {
       "description": "답변이 끝나면 다음에 보낼 메시지 하나를 GPT가 제안해요. 내 Codex CLI로 실행돼요.",
       "media": [
+        "assets/composer.ko.png",
         "assets/settings.ko.png"
       ]
     }
@@ -14,6 +15,7 @@
     "paseo": ">=0.23.0"
   },
   "media": [
+    "assets/composer.png",
     "assets/settings.png"
   ]
 }
