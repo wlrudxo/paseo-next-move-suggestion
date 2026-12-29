@@ -118,6 +118,11 @@ export function room(id: string, {
       current = state.done.hidden ? undefined : state.last?.result;
       return;
     }
+    // A kept suggestion shows at once. Pause only before a new request, so quick chat switching costs nothing.
+    if (!turn) {
+      await sleep(delay, undefined, { signal });
+      if (!ready()) return;
+    }
     const plan = await selectDocuments(page.snapshot, settings);
     if (signal.aborted || !ready()) return;
     const scope = hash(JSON.stringify(plan));
@@ -199,8 +204,9 @@ export function room(id: string, {
     if (active && !active.log.superseded && (!turn || turn === active.turn)) return;
     if (turn) invalidate();
     else clearWait();
-    // A finished reply needs no pause. Opening or clearing a chat waits, so quick switching costs nothing.
-    if (ready()) timer = setTimeout(() => start(turn), turn ? Math.min(delay, config.settleMs) : delay);
+    if (!ready()) return;
+    if (turn) timer = setTimeout(() => start(turn), Math.min(delay, config.settleMs));
+    else start();
   }
   return {
     schedule,

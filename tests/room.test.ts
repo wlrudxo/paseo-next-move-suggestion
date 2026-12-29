@@ -185,8 +185,8 @@ test("Restore after tab changes, clearing input and reload, except after Escape"
     assert.equal(signal.aborted, false);
     return { thread: "thread", text: "다음?", stats: { input: 4, output: 1, cached: 0, reasoning: 0, ms: 1 } };
   } };
-  const open = (state: State) =>
-    room("test", { state, persist: (_, s) => { saved = s; }, runner, delay: 5, sources: async () => ({}) });
+  const open = (state: State, delay = 5) =>
+    room("test", { state, persist: (_, s) => { saved = s; }, runner, delay, sources: async () => ({}) });
   const viewer = () => ({ api, typing: false, push: (v: ViewState) => { view = v; } });
   let r = open({ enabled: true, thread: "", cursor: "", version: "", tokens: 0, count: 0 });
   let remove = r.subscribe("v", viewer());
@@ -209,7 +209,7 @@ test("Restore after tab changes, clearing input and reload, except after Escape"
   assert.equal(view.text, "다음?");
   r.stop();
   assert.ok(saved);
-  r = open(saved);
+  r = open(saved, 10_000); // Reopening does not wait for the pause before a new request.
   remove = r.subscribe("v", viewer());
   await wait(20);
   assert.equal(view.text, "다음?");
