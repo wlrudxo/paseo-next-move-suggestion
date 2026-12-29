@@ -1,4 +1,4 @@
-# GPT Prompt Suggestion
+# Next Move Suggestion
 
 English | [한국어](README.ko.md)
 
@@ -20,7 +20,7 @@ You need Paseo 0.22.4 or later and the [Codex CLI](https://github.com/openai/cod
 2. On the daemon machine, run:
 
    ```bash
-   paseo plugin install git:wlrudxo/paseo-gpt-prompt-suggestion
+   paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
 3. Open a chat and click the light bulb above the composer. Each chat has its own switch.
@@ -50,11 +50,11 @@ Everything works without setup. Suggestions improve most when the model can read
 | Recent turns | 20 |
 | Reasoning effort | High |
 
-Find them in **Settings → Plugins → GPT Prompt Suggestion**. By default no files are read. To pick documents by chat title, label or folder, see [advanced document rules](docs/details.md#advanced-document-rules).
+Find them in **Settings → Plugins → Next Move Suggestion**. By default no files are read. To pick documents by chat title, label or folder, see [advanced document rules](docs/details.md#advanced-document-rules).
 
 ## Privacy
 
-Your messages, the final replies, the prompt and the documents you choose go to the model provider through your Codex CLI. The daemon machine keeps document copies, the last suggestion and usage logs unencrypted in `~/.paseo/plugin-data/gpt-prompt-suggestion/`. Removing the plugin does not delete that folder. [More on data flow](docs/details.md#cost-and-data-flow)
+Your messages, the final replies, the prompt and the documents you choose go to the model provider through your Codex CLI. The daemon machine keeps document copies, the last suggestion and usage logs unencrypted in `~/.paseo/plugin-data/next-move-suggestion/`. Removing the plugin does not delete that folder. [More on data flow](docs/details.md#cost-and-data-flow)
 
 ## Status
 

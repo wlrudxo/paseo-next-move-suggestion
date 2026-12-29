@@ -1,10 +1,10 @@
 {
-  "id": "gpt-prompt-suggestion",
-  "name": "GPT Prompt Suggestion",
-  "description": "Suggests one editable follow-up after a reply in chats you choose.",
+  "id": "next-move-suggestion",
+  "name": "Next Move Suggestion",
+  "description": "Suggests your next message after a reply, written by GPT through your Codex CLI.",
   "translations": {
     "ko": {
-      "description": "선택한 대화에서 답변이 끝나면 다음에 보낼 메시지 하나를 제안해요.",
+      "description": "답변이 끝나면 다음에 보낼 메시지 하나를 GPT가 제안해요. 내 Codex CLI로 실행돼요.",
       "media": [
         "assets/settings.ko.png"
       ]

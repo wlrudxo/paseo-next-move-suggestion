@@ -1,4 +1,4 @@
-GPT Prompt Suggestion is an independent community plugin for Paseo. Turn on the light bulb in a chat to get one editable follow-up after an answer. By default, the draft follows the conversation's language and tone. If there is no useful next step, the composer stays empty.
+Next Move Suggestion is an independent community plugin for Paseo. Turn on the light bulb in a chat and GPT, through your Codex CLI, suggests one editable follow-up after each answer. By default, the draft follows the conversation's language and tone. If there is no useful next step, the composer stays empty.
 
 Press Tab to insert the desktop preview or Esc to dismiss it. On a compact screen, tap the suggestion or type a space in the empty composer. You decide when to send. Inline shortcuts depend on the desktop input layout. If the plugin cannot find the field, you can select the draft instead.
 

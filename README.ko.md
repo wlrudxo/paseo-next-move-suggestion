@@ -1,4 +1,4 @@
-# GPT Prompt Suggestion
+# Next Move Suggestion
 
 [English](README.md) | 한국어
 
@@ -20,7 +20,7 @@ Paseo 0.22.4 이상과 [Codex CLI](https://github.com/openai/codex)가 필요합
 2. 데몬이 도는 PC에서 실행합니다.
 
    ```bash
-   paseo plugin install git:wlrudxo/paseo-gpt-prompt-suggestion
+   paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
 3. 대화를 열고 입력창 위의 전구를 누릅니다. 대화마다 따로 켭니다.
@@ -50,11 +50,11 @@ Paseo 0.22.4 이상과 [Codex CLI](https://github.com/openai/codex)가 필요합
 | 최근 대화 턴 수 | 20 |
 | 추론 수준 | 높음 |
 
-**설정 → 플러그인 → GPT Prompt Suggestion**에서 바꿉니다. 처음에는 아무 파일도 읽지 않습니다. 대화 제목, 라벨, 폴더에 따라 읽을 문서를 나누려면 [고급 문서 규칙(영어)](docs/details.md#advanced-document-rules)을 보세요.
+**설정 → 플러그인 → Next Move Suggestion**에서 바꿉니다. 처음에는 아무 파일도 읽지 않습니다. 대화 제목, 라벨, 폴더에 따라 읽을 문서를 나누려면 [고급 문서 규칙(영어)](docs/details.md#advanced-document-rules)을 보세요.
 
 ## 개인정보
 
-내가 보낸 메시지, 최종 답변, 프롬프트, 고른 문서를 Codex CLI를 거쳐 모델 제공자에게 보냅니다. 데몬이 도는 PC의 `~/.paseo/plugin-data/gpt-prompt-suggestion/`에는 문서 사본, 마지막 제안, 사용량 기록이 암호화되지 않은 채 남습니다. 플러그인을 지워도 이 폴더는 남습니다. [자세한 내용(영어)](docs/details.md#cost-and-data-flow)
+내가 보낸 메시지, 최종 답변, 프롬프트, 고른 문서를 Codex CLI를 거쳐 모델 제공자에게 보냅니다. 데몬이 도는 PC의 `~/.paseo/plugin-data/next-move-suggestion/`에는 문서 사본, 마지막 제안, 사용량 기록이 암호화되지 않은 채 남습니다. 플러그인을 지워도 이 폴더는 남습니다. [자세한 내용(영어)](docs/details.md#cost-and-data-flow)
 
 ## 확인한 환경
 
