@@ -22,6 +22,7 @@ export function status(state: ViewState | undefined, failed: boolean, responding
   if (failed) title.push(korean ? "상태 연결 오류" : "Connection error");
   else if (badge === "busy") title.push(korean ? "고민 중" : "Thinking");
   else if (on && !badge) title.push(korean ? "대기 중" : "Waiting");
+  if (on && state?.settingsError) title.push(state.settingsError);
   if (last) {
     title.push(`${korean ? "마지막 실행" : "Last run"} ${stamp(last.at)} · ${names[last.result]} · ${(last.ms / 1000).toFixed(1)}${korean ? "초" : "s"}`);
   }

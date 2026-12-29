@@ -1,3 +1,4 @@
+import { settingsFile } from "../server/settings.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { homedir } from "node:os";
@@ -5,7 +6,7 @@ import { join, resolve } from "node:path";
 import { mkdtemp, writeFile, link, mkdir } from "node:fs/promises";
 import { paths, readSources, updates, selectDocuments, workspaceFiles } from "../server/sources.ts";
 import { findCodex } from "../server/executable.ts";
-import { preferences, schema } from "../shared/settings.ts";
+import { schema } from "../shared/settings.ts";
 import { defaultPrompt, fixedInstructions, instructions } from "../shared/prompt.ts";
 import { name, id } from "../shared/identity.ts";
 import { readFileSync } from "node:fs";
@@ -18,7 +19,7 @@ test("Package, manifest and runtime use one identity", () => {
 });
 
 test("Default settings read no documents and reject invalid options", async () => {
-  const defaults = preferences.schema.parse({});
+  const defaults = schema.parse({});
   assert.equal(defaults.turns, 20);
   assert.equal(defaults.model, "");
   assert.deepEqual(await readSources(paths({ cwd: process.cwd() }, defaults.documents), async () => {
@@ -86,13 +87,12 @@ test("Use absolute PATH entries first on Linux and macOS with Homebrew fallback"
   }
 });
 
-test("Save edits only, show the complete prompt and preserve version 2 preferences", () => {
+test("Save edits only and show the complete prompt", () => {
   const custom = "Review the remaining constraint. ".repeat(160).trim();
   assert.ok(!("prompt" in schema.parse({ prompt: defaultPrompt, turns: 8 })));
   assert.equal(instructions(schema.parse({}).prompt), defaultPrompt + "\n\n" + fixedInstructions);
   assert.equal(instructions(schema.parse({ prompt: custom }).prompt), custom + "\n\n" + fixedInstructions);
-  assert.equal(preferences.version, 2);
-  assert.equal(preferences.schema.parse({ prompt: custom }).prompt, custom);
+  assert.equal(schema.parse({ prompt: custom }).prompt, custom);
 });
 
 test("Search the folder before parents, use a single match, and stop at a nested Git marker", async () => {
@@ -119,4 +119,39 @@ test("Search the folder before parents, use a single match, and stop at a nested
   for (const workspace of ["../private.md", "docs\\..\\private.md", "/notes.md", "~/notes.md", "docs//notes.md", "a:note.md", "file.exe"])
     assert.equal(schema.safeParse({ workspace }).success, false);
   assert.equal(schema.safeParse({ advanced: '{"path":"~/a.md","if":{}}' }).success, false);
+});
+
+async function testFile() {
+  await mkdir(".local", { recursive: true });
+  const dir = await mkdtemp(resolve(".local", "prefs-"));
+  return { ...settingsFile(dir), path: join(dir, "settings.json") };
+}
+
+test("Read sparse settings on demand and merge independent edits without overwriting conflicts", async () => {
+  const file = await testFile();
+  const initial = file.read();
+  assert.deepEqual(initial, schema.parse({}));
+  await writeFile(file.path, '\uFEFF{"workspace":"STATUS.md","prompt":"Short."}');
+  const after = file.save(initial, { ...initial, turns: 3 });
+  assert.deepEqual(after, schema.parse({ workspace: "STATUS.md", prompt: "Short.", turns: 3 }));
+  assert.throws(() => file.save(initial, { ...initial, turns: 4 }), /turns/);
+  assert.deepEqual(file.read(), after);
+  file.save(after, schema.parse({ turns: 3 }));
+  assert.deepEqual(JSON.parse(readFileSync(file.path, "utf8")), { turns: 3 });
+});
+
+test("Never overwrite malformed settings or expose the prompt in errors", async () => {
+  const file = await testFile();
+  const base = file.read();
+  for (const [raw, field] of [
+    ['{"prompt":"private"', /JSON syntax/],
+    ['{"turns":101,"prompt":"private"}', /turns/],
+    ['{"typo":true}', /typo/],
+    ['{"workspace":"../private.md"}', /workspace/],
+  ] as const) {
+    await writeFile(file.path, raw);
+    assert.throws(file.read, (e: Error) => field.test(e.message) && !e.message.includes("private"));
+    assert.throws(() => file.save(base, base), field);
+    assert.equal(readFileSync(file.path, "utf8"), raw);
+  }
 });

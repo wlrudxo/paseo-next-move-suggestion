@@ -1,3 +1,4 @@
+import { SettingsError } from "./settings.ts";
 import { hash, selectDocuments, readSources } from "./sources.ts";
 import { schema, type Preferences } from "../shared/settings.ts";
 import { config } from "./config.ts";
@@ -54,11 +55,12 @@ export function room(id: string, {
   let active: { controller: AbortController; turn: string; log: Usage } | undefined;
   let queued: { turn?: string } | undefined;
   let responding: string | null | undefined;
+  let settingsError: string | undefined;
   let current: LastRun["result"] | undefined;
   let text = "", attempted = "", tries = 0;
   let idle = () => {};
   const view = (viewer: Viewer): ViewState => ({
-    enabled: state.enabled, text: viewer.typing ? "" : text, last: state.last, current,
+    enabled: state.enabled, text: viewer.typing ? "" : text, last: state.last, current, settingsError,
     busy: !!active && !active.log.superseded && !active.log.dismissed,
   });
   const emit = () => viewers.forEach(v => v.push(view(v)));
@@ -95,6 +97,7 @@ export function room(id: string, {
   async function generate(api: PaseoApi, controller: AbortController, turn?: string) {
     const { signal } = controller;
     const settings = await preferences();
+    settingsError = undefined;
     if (signal.aborted) return;
     const version = hash(instructions(settings.prompt) + JSON.stringify(settings));
     const reset = state.version && state.version !== version ? "version" :
@@ -165,8 +168,9 @@ export function room(id: string, {
     }
     const job = preparing = new AbortController();
     const startTime = Date.now();
-    void generate(viewer.api, job, turn).catch(() => {
+    void generate(viewer.api, job, turn).catch(error => {
       if (job.signal.aborted) return;
+      if (error instanceof SettingsError) { settingsError = error.message; text = ""; }
       const at = Date.now();
       state = { ...state, last: { result: "error", at, ms: Math.max(0, at - startTime) } };
       if (!active?.log.superseded && !active?.log.dismissed) current = "error";

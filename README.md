@@ -23,20 +23,21 @@ Use Paseo 0.23.0 or later for both the app and daemon. Install the [Codex CLI](h
    paseo plugin install git:wlrudxo/paseo-next-move-suggestion
    ```
 
-3. Approve the plugin on each device. Paseo asks again when the plugin’s app code changes. To personalize suggestions, ask “Set up Next Move Suggestion” in a new chat and allow the settings tool if prompted.
-4. Turn on the light bulb above the composer in each chat where you want suggestions.
+3. Approve the plugin on each device. Paseo asks again when the app code changes. Open a chat and click the light bulb above the composer. Each chat has its own switch.
 
 ### For AI agents installing this
 
-After installation, call `next_move_settings` with no arguments in a new chat. Keep an approved Paseo app connected to save.
-Ask which project note to use (name one you find, such as `STATUS.md`) and whether to include a personal note about goals or preferences. Offer to adapt the prompt to the user’s language and tone.
-Explain that selected text goes to the provider with each new suggestion thread and when it changes. Save only confirmed fields with the tool. Remind the user to turn on the bulb per chat.
+1. Install as above. In this chat, read this README, the [settings file guide](docs/details.md#settings-file) and any existing `settings.json` on the daemon machine.
+2. Find a project note such as `STATUS.md`. Ask which note to use, whether to include a personal note about goals or preferences, and whether to change the tone. Explain that selected text goes to the model provider on new suggestion threads and when it changes.
+3. Edit only confirmed fields in `~/.paseo/plugin-data/next-move-suggestion/settings.json` (for example, `{"workspace":"STATUS.md"}`). Preserve other settings. No reload is needed.
+4. See [shared/prompt.ts](shared/prompt.ts) for the default prompt and fixed instructions. Change only `prompt` in the JSON file to customize the tone.
+5. Remind the user to turn on the light bulb in each chat.
 
 ## Usage limits
 
 **On the $100/month ChatGPT Pro plan, 100 suggestions use about 0.4% of the weekly Codex limit (as of December 29, 2026).** At 100 suggestions a day, that is about 3% of the weekly limit.
 
-Eligible chats include a short settings tool definition even with the bulb off. One reply in an enabled chat is one suggestion. This is our own estimate from 232 logged requests, not an official figure. We used GPT-6.3 Astra, mostly at high reasoning effort with reference documents. Expect a larger share on a smaller plan or with longer replies. A cheaper model lowers it the most.
+One reply in an enabled chat is one suggestion. This is our own estimate from 232 logged requests, not an official figure. We used GPT-6.3 Astra, mostly at high reasoning effort with reference documents. Expect a larger share on a smaller plan or with longer replies. A cheaper model lowers it the most.
 
 ## Use
 
@@ -57,13 +58,11 @@ Everything works without setup. Suggestions improve most when the model can read
 | Recent turns | 20 |
 | Reasoning effort | High |
 
-Find them in **Settings → Plugins → Next Move Suggestion**. By default no files are read. To pick documents by chat title, label or folder, see [advanced document rules](docs/details.md#advanced-document-rules).
+Find them in **Settings → Plugins → Next Move Suggestion**. By default no reference documents are read. To pick documents by chat title, label or folder, see [advanced document rules](docs/details.md#advanced-document-rules).
 
 ## Privacy
 
-Calling the settings tool shares settings, including file paths and prompts, with the chat model. It does not return document contents or conversation history.
-
-Your messages, the final replies, the prompt and the documents you choose go to the model provider through your Codex CLI. The daemon machine keeps document copies, the last suggestion and usage logs unencrypted in `~/.paseo/plugin-data/next-move-suggestion/`. Removing the plugin does not delete that folder. [More on data flow](docs/details.md#cost-and-data-flow)
+Your messages, the final replies, the prompt and the documents you choose go to the model provider through your Codex CLI. The daemon machine keeps settings, document copies, the last suggestion and usage logs unencrypted in `~/.paseo/plugin-data/next-move-suggestion/`. Removing the plugin does not delete that folder. [More on data flow](docs/details.md#cost-and-data-flow)
 
 ## Status
 

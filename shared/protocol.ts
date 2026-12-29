@@ -1,6 +1,6 @@
-import { preferences } from "./settings.ts";
+import { schema } from "./settings.ts";
 import { id } from "./identity.ts";
-import { defineRpc, defineSubscription, settingsRpc } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const lastRun = z.object({
@@ -11,7 +11,7 @@ export const lastRun = z.object({
 export type LastRun = z.infer<typeof lastRun>;
 const view = z.object({
   enabled: z.boolean(), text: z.string(), current: lastRun.shape.result.optional(),
-  busy: z.boolean(), last: lastRun.optional(),
+  busy: z.boolean(), settingsError: z.string().optional(), last: lastRun.optional(),
 });
 export type ViewState = z.infer<typeof view>;
 const identity = z.object({ agentId: z.string().min(1), viewer: z.string().min(1) });
@@ -22,7 +22,8 @@ export const action = defineRpc({
   output: z.boolean(),
 });
 
-export const writeSettings = settingsRpc(preferences.id).write;
-export const saveRequest = defineSubscription({
-  name: id + ".save", input: z.object({}), event: writeSettings.input,
+export const settings = defineRpc({
+  name: id + ".settings",
+  input: z.union([z.strictObject({}), z.strictObject({ base: schema, values: schema })]),
+  output: z.union([z.object({ values: schema }), z.object({ error: z.string() })]),
 });

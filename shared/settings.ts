@@ -1,5 +1,4 @@
 import { defaultPrompt } from "./prompt.ts";
-import { defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 
 const local = z.string().regex(/^(?:~[\\/]|\/(?!\/)|[A-Za-z]:[\\/])[^\0\r\n]+$/)
@@ -29,7 +28,7 @@ export function rules(value: string) {
 }
 
 export const efforts = ["low", "medium", "high", "xhigh"] as const;
-export const schema = z.object({
+export const schema = z.strictObject({
   prompt: z.string().trim().min(1).max(16000).optional(),
   documents: z.string().max(16000).refine(value =>
     lines(value).every(line => local.regex(note).safeParse(line).success)).default(""),
@@ -49,7 +48,3 @@ export const schema = z.object({
   }));
 
 export type Preferences = z.output<typeof schema>;
-
-export const preferences = defineSettings({
-  id: "preferences", scope: "host", version: 2, schema,
-});

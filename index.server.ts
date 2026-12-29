@@ -1,24 +1,27 @@
-import { registerSetup } from "./server/setup.ts";
-import { preferences } from "./shared/settings.ts";
+import { settingsFile, SettingsError } from "./server/settings.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { room } from "./server/room.ts";
-import { action, watch } from "./shared/protocol.ts";
+import { action, watch, settings } from "./shared/protocol.ts";
 
 export default function contribute(server: PluginServerContext) {
   const rooms = new Map<string, ReturnType<typeof room>>();
-  const settings = server.registerSettings(preferences);
-  const read = async () => {
-    const state = await settings.read();
-    if (state.status !== "ready") throw Error("Invalid settings");
-    return state.values;
-  };
-  const unsubscribeSettings = settings.subscribe(() => rooms.forEach(r => r.settingsChanged()));
+  const file = settingsFile(server.dataDir);
+  server.handle(settings, input => {
+    try {
+      if (!("base" in input)) return { values: file.read() };
+      const values = file.save(input.base, input.values);
+      rooms.forEach(r => r.settingsChanged());
+      return { values };
+    } catch (err) {
+      return { error: err instanceof SettingsError ? err.message : "settings.json · I/O" };
+    }
+  });
   const drop = (id: string, reason: "archive" | "stop" | "idle") => {
     rooms.get(id)?.stop(reason);
     rooms.delete(id);
   };
   server.handle(watch, ({ agentId, viewer }, { paseo, push }) => {
-    const r = rooms.get(agentId) ?? room(agentId, { preferences: read });
+    const r = rooms.get(agentId) ?? room(agentId, { preferences: async () => file.read() });
     rooms.set(agentId, r);
     const unsubscribe = r.subscribe(viewer, {
       api: paseo, typing: false, push: v => void push(v).catch(() => {}),
@@ -29,23 +32,14 @@ export default function contribute(server: PluginServerContext) {
     return unsubscribe;
   });
   server.handle(action, ({ agentId, viewer, kind }) => rooms.get(agentId)?.action(viewer, kind) ?? false);
-  const managers = new Set<string>();
   const hooks = [
-    registerSetup(server, settings, managers),
-    server.addHook("agent.turn.before", async ({ agent, turnId }, { account, origin }) => {
-      if (account.permissions.includes("daemon.manage") && !origin.agentId && !origin.scheduleId)
-        managers.add(agent.id);
-      else managers.delete(agent.id);
-      rooms.get(agent.id)?.begin(turnId);
-    }),
+    server.addHook("agent.turn.before", async ({ agent, turnId }) => rooms.get(agent.id)?.begin(turnId)),
     server.addHook("agent.turn.after", async ({ agent, outcome, turnId }) => {
-      managers.delete(agent.id);
       rooms.get(agent.id)?.finish(turnId, outcome.kind === "completed");
     }),
     server.addHook("agent.archive.after", async ({ agent }) => drop(agent.id, "archive")),
   ];
   return () => {
-    void unsubscribeSettings();
     for (const remove of hooks) void remove();
     for (const id of rooms.keys()) drop(id, "stop");
   };

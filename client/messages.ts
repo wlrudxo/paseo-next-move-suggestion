@@ -2,7 +2,7 @@ import { defineTranslations } from "@getpaseo/plugin/client";
 
 export const messages = defineTranslations({ resources: {
   en: {
-    loading: "Loading…", reset: "Reset settings", retry: "Reload settings",
+    loading: "Loading…", retry: "Reload settings",
     failed: "Could not load settings.", save: "Save", saved: "Saved", saving: "Saving…",
     prompt: "Suggestion prompt", restore: "Use built-in prompt",
     fixed: "Fixed instructions", fixedHint: "The plugin always appends this text. Conversation and document data arrive separately.",
@@ -16,7 +16,7 @@ export const messages = defineTranslations({ resources: {
     low: "Low", medium: "Medium", high: "High", xhigh: "Extra high",
   },
   ko: {
-    loading: "불러오는 중…", reset: "설정 초기화", retry: "설정 다시 불러오기",
+    loading: "불러오는 중…", retry: "설정 다시 불러오기",
     failed: "설정을 불러오지 못했어요.", save: "저장", saved: "저장됨", saving: "저장 중…",
     prompt: "제안 프롬프트", restore: "기본 프롬프트(영어) 쓰기",
     fixed: "고정 지시문", fixedHint: "프롬프트 뒤에 항상 붙는 원문이에요. 대화와 문서 내용은 별도로 보내요.",

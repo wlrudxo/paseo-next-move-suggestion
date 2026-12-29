@@ -1,3 +1,4 @@
+import { SettingsError } from "../server/settings.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
@@ -478,5 +479,15 @@ test("Changing only the prompt starts a new thread on the next reply", async () 
   assert.equal(h.calls[2].thread, "warm");
   h.calls[2].finish("");
   await wait(10);
+  h.r.stop();
+});
+
+test("Invalid settings stop generation and identify the field on the bulb", async () => {
+  const h = controlled(undefined, undefined, async () => { throw new SettingsError("settings.json · turns"); });
+  h.open();
+  await wait(25);
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.badge(), "error");
+  assert.match(status(h.view(), false).title, /settings.json · turns/);
   h.r.stop();
 });
