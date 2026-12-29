@@ -66,6 +66,6 @@ Paseo 앱과 데몬 모두 0.23.0 이상이어야 하며 [Codex CLI](https://git
 
 ## 확인한 환경
 
-Windows에서 Paseo 0.23.0 웹과 데스크톱 앱의 입력창을 헤드리스 Chromium으로 확인했습니다. 휴대폰 앱, macOS, Linux에서는 아직 확인하지 않았습니다.
+Windows의 Paseo 0.23.0에서 매일 쓰고 있습니다. 휴대폰 앱, macOS, Linux에서는 아직 확인하지 않았습니다.
 
 [자세한 동작과 개발(영어)](docs/details.md), [MIT 라이선스](LICENSE)

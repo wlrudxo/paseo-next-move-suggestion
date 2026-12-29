@@ -66,6 +66,6 @@ Your messages, the final replies, the prompt and the documents you choose go to 
 
 ## Status
 
-Tested the Paseo 0.23.0 web and desktop app bundles in headless Chromium on Windows. Native mobile, macOS and Linux are not verified yet.
+In daily use on Windows with Paseo 0.23.0. Native mobile, macOS and Linux are not verified yet.
 
 [Details and development](docs/details.md) · [MIT license](LICENSE)
